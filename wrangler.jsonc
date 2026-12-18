@@ -19,7 +19,7 @@
     {
       "binding": "DB",
       "database_name": "mobile-shop-db",
-      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
+      "database_id": "7d2d33e8-4902-401f-88c9-ad074bb341ae",
       "migrations_dir": "migrations"
     }
   ],
