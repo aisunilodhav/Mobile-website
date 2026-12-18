@@ -505,6 +505,12 @@ the foundation, not an afterthought.
 ## 11. Known Issues / Next Steps
 
 **Known issues**
+- **After deploying Phase 2 to an existing database, `/repair` and the admin
+  repair pages throw 500 ("no such column: icon") until the repair tables are
+  upgraded** — the deployed code expects the Phase 2 columns
+  (`services.icon/sort_order/created_at`, `bookings.guest_*`, …). Fix by
+  pasting `scripts/phase2-upgrade.sql` (or `scripts/console-setup.sql`) into
+  the D1 console. Verified symptom + fix on production 2026-12-18.
 - Sandbox-only: `wrangler dev` logs `Unable to fetch the Request.cf object` and
   a TLS error for it — this is the sandbox's blocked network, not an app bug;
   production fetches `Request.cf` normally.
