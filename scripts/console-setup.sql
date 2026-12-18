@@ -238,8 +238,8 @@ INSERT OR IGNORE INTO categories (id, name, slug, type) VALUES
   (3, 'Accessories',  'accessories',  'product'),
   (4, 'Guides & Tips', 'guides-tips', 'blog');
 
-INSERT OR IGNORE INTO users (id, name, email, phone, password_hash, role, created_at) VALUES
-  (1, 'Shop Admin', 'admin@mobilehub.example', '+91 98765 43210',
+INSERT OR IGNORE INTO users (name, email, phone, password_hash, role, created_at) VALUES
+  ('Shop Admin', 'admin@mobilehub.example', '+91 98765 43210',
    'pbkdf2$100000$3fza6K621hzZgOdK45phaw==$QXk8pjsG9M3Xzlv+9cc6XSraIJr0SymlnNxw0uuUuJo=',
    'admin', datetime('now'));
 
@@ -269,7 +269,7 @@ INSERT OR IGNORE INTO posts (id, title, slug, excerpt, content, category_id, aut
    '5-signs-you-need-a-new-battery',
    'Draining fast, shutting down at 20%, or getting warm? Here is how to tell when the battery is the culprit.',
    '<p>Smartphone batteries are consumables. After 2-3 years of daily charging, every lithium-ion cell loses capacity. Here are the five signs that it is time for a replacement.</p><h2>1. It drains much faster than it used to</h2><p>If a full charge barely lasts half a day with normal use, the battery has lost significant capacity.</p><h2>2. Unexpected shutdowns</h2><p>Phones shutting down at 20-30% charge is a classic symptom of a worn battery with unstable voltage.</p><h2>3. It gets hot while charging</h2><p>Some warmth is normal, but excessive heat can indicate internal resistance building up in an aging cell.</p><h2>4. The phone only works while plugged in</h2><p>At this point the battery can no longer hold any meaningful charge.</p><h2>5. The back cover is bulging</h2><p>A swollen battery is dangerous — stop using the phone immediately and bring it to us for safe replacement.</p><p>Not sure? Bring the phone in for a <strong>free diagnostic</strong> and we will test the battery health for you.</p>',
-   4, 1,
+   4, (SELECT id FROM users WHERE email = 'admin@mobilehub.example'),
    '5 Signs Your Phone Battery Needs Replacing | MobileHub',
    'Phone draining fast or shutting down early? Learn the 5 clear signs your smartphone battery needs replacing — plus free diagnostics in Patan.',
    'published', '2026-12-05 10:00:00', '2026-12-05 10:00:00'),
@@ -278,7 +278,7 @@ INSERT OR IGNORE INTO posts (id, title, slug, excerpt, content, category_id, aut
    'protect-your-screen',
    'We compared the two most popular screen protectors so you can pick the right one for your phone.',
    '<p>A good screen protector is cheap insurance for an expensive display. The two popular options are tempered glass and hydrogel (TPU) films — and they suit different people.</p><h2>Tempered glass</h2><p>Glass protectors feel exactly like the original screen, resist scratches well and absorb impact by cracking instead of your display. They are slightly thicker and may not fit every rugged case.</p><h2>Hydrogel films</h2><p>Thin, flexible and self-healing against minor scratches. They fit curved displays perfectly but offer less impact protection than glass.</p><h2>Which one should you pick?</h2><p>For most people we recommend <strong>tempered glass</strong>. If your phone has a strongly curved screen or you hate any added thickness, go with hydrogel. Either way, professional fitting matters more than the brand — bring yours to the shop and we will apply it bubble-free.</p>',
-   4, 1,
+   4, (SELECT id FROM users WHERE email = 'admin@mobilehub.example'),
    'Tempered Glass vs Hydrogel Screen Protector | MobileHub',
    'Tempered glass or hydrogel? Compare the two popular screen protector types and find the right protection for your phone.',
    'published', '2026-11-22 10:00:00', '2026-11-22 10:00:00'),
@@ -287,7 +287,7 @@ INSERT OR IGNORE INTO posts (id, title, slug, excerpt, content, category_id, aut
    'monsoon-phone-care',
    'Humidity, rain and pockets do not mix well. Simple habits that can save your device this season.',
    '<p>Monsoon season is hard on electronics. Humidity, sudden rain and sweaty pockets all work against your phone — but a few habits make a big difference.</p><h2>Keep moisture out of ports</h2><p>A simple port plug or a well-fitted case goes a long way. Never charge a damp phone — dry the port first.</p><h2>Silica gel is your friend</h2><p>If the phone does get wet, power it off, wipe it and place it in a bag with silica gel sachets. Skip the rice myth — it adds dust.</p><h2>Watch the humidity</h2><p>Condensation from moving between air-conditioned rooms and humid outdoors can fog cameras and damage internals over time.</p><p>Accidents still happen — our <strong>water damage recovery</strong> service includes ultrasonic cleaning and corrosion treatment. The sooner you bring it in, the higher the chances of a full recovery.</p>',
-   4, 1,
+   4, (SELECT id FROM users WHERE email = 'admin@mobilehub.example'),
    'Monsoon Phone Care Guide | MobileHub',
    'Protect your phone from rain and humidity this monsoon. Practical tips plus water damage recovery services in Patan.',
    'published', '2026-11-10 10:00:00', '2026-11-10 10:00:00');

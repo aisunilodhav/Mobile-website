@@ -14,8 +14,8 @@ INSERT OR IGNORE INTO categories (id, name, slug, type) VALUES
   (4, 'Guides & Tips', 'guides-tips', 'blog');
 
 /* ---------------- admin user ---------------- */
-INSERT OR IGNORE INTO users (id, name, email, phone, password_hash, role, created_at) VALUES
-  (1, 'Shop Admin', 'admin@mobilehub.example', '+91 98765 43210',
+INSERT OR IGNORE INTO users (name, email, phone, password_hash, role, created_at) VALUES
+  ('Shop Admin', 'admin@mobilehub.example', '+91 98765 43210',
    'pbkdf2$100000$3fza6K621hzZgOdK45phaw==$QXk8pjsG9M3Xzlv+9cc6XSraIJr0SymlnNxw0uuUuJo=',
    'admin', datetime('now'));
 
