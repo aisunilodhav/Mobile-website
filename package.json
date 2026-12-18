@@ -13,7 +13,7 @@
     "watch:css": "tailwindcss -i ./src/styles.css -o ./public/styles.css --watch",
     "build": "npm run typecheck && npm run build:css && npm run build:vendor",
     "build:css": "tailwindcss -i ./src/styles.css -o ./public/styles.css --minify",
-    "build:vendor": "mkdir -p public/vendor && cp node_modules/htmx.org/dist/htmx.min.js public/vendor/ && cp node_modules/alpinejs/dist/cdn.min.js public/vendor/alpine.min.js",
+    "build:vendor": "mkdir -p public/vendor && cp node_modules/htmx.org/dist/htmx.min.js public/vendor/ && cp node_modules/alpinejs/dist/cdn.min.js public/vendor/alpine.min.js && cp node_modules/sortablejs/Sortable.min.js public/vendor/sortable.min.js",
     "typecheck": "tsc --noEmit",
     "deploy": "npm run build && wrangler deploy",
     "db:generate": "drizzle-kit generate",
@@ -30,9 +30,11 @@
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261216.1",
     "@tailwindcss/cli": "^4.3.5",
+    "@types/sortablejs": "^1.15.9",
     "alpinejs": "^3.17.6",
     "drizzle-kit": "^0.31.11",
     "htmx.org": "^2.0.11",
+    "sortablejs": "^1.15.7",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "wrangler": "^4.175.0"

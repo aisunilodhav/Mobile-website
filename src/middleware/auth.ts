@@ -23,6 +23,18 @@ export const sessionMiddleware = createMiddleware<AppEnv>(async (c, next) => {
   await next();
 });
 
+/** Requires a signed-in user; redirects guests to /account. */
+export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
+  if (!c.get('user')) return c.redirect('/account');
+  await next();
+});
+
+/** JSON 401 for API routes. */
+export const requireAuthApi = createMiddleware<AppEnv>(async (c, next) => {
+  if (!c.get('user')) return c.json({ error: 'Sign in required' }, 401);
+  await next();
+});
+
 /**
  * Protects /admin — requires a logged-in user with role = admin.
  * Anonymous visitors are redirected to login; customers get 403.

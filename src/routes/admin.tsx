@@ -19,9 +19,32 @@ const sidebar = [
   { label: 'Settings', href: '/admin#settings', icon: icons.shield },
 ];
 
-adminRoutes.get('/', (c) => {
+adminRoutes.get('/', async (c) => {
   const user = c.get('user') as SessionUser;
   const csrfToken = c.get('csrfToken');
+
+  // Real repair data (Phase 2)
+  const { getDb, schema } = await import('../lib/db');
+  const { count, eq, and, ne } = await import('drizzle-orm');
+  const { shopToday } = await import('../lib/booking');
+  const db = getDb(c.env.DB);
+  const [pendingRow] = await db.select({ n: count() }).from(schema.bookings).where(eq(schema.bookings.status, 'pending'));
+  const pendingCount = pendingRow?.n ?? 0;
+  const today = shopToday();
+  const todayBookings = await db
+    .select({
+      id: schema.bookings.id,
+      bookingNumber: schema.bookings.bookingNumber,
+      slotTime: schema.bookings.slotTime,
+      guestName: schema.bookings.guestName,
+      deviceBrand: schema.bookings.deviceBrand,
+      deviceModel: schema.bookings.deviceModel,
+      status: schema.bookings.status,
+    })
+    .from(schema.bookings)
+    .where(and(eq(schema.bookings.slotDate, today), ne(schema.bookings.status, 'cancelled')))
+    .orderBy(schema.bookings.slotTime);
+
   return c.html(
     page(
       <div>
@@ -85,7 +108,7 @@ adminRoutes.get('/', (c) => {
                 {[
                   ['Revenue (30d)', price(48250000), '+12.4% vs last month'],
                   ['Orders', '86', '9 awaiting shipment'],
-                  ['Repair Bookings', '54', '7 in progress today'],
+                  ['Pending Repairs', String(pendingCount), 'Bookings awaiting confirmation'],
                   ['New Customers', '120', '+18% this month'],
                 ].map(([label, value, sub]) => (
                   <div class="rounded-2xl border border-slate-200 bg-white p-6">
@@ -97,39 +120,40 @@ adminRoutes.get('/', (c) => {
               </div>
 
               <div class="mt-6 grid gap-6 lg:grid-cols-2">
-                {/* repairs kanban preview */}
+                {/* real repair data (Phase 2) */}
                 <section class="rounded-2xl border border-slate-200 bg-white p-6">
                   <div class="flex items-center justify-between">
-                    <h2 class="font-extrabold">Repair pipeline</h2>
-                    <a href="/admin#repairs" class="text-sm font-bold text-brand-600 hover:underline">Open Kanban →</a>
+                    <h2 class="font-extrabold">Today's bookings</h2>
+                    <a href="/admin/repairs" class="text-sm font-bold text-brand-600 hover:underline">Open Kanban →</a>
                   </div>
-                  <div class="mt-5 grid grid-cols-3 gap-3">
-                    {[
-                      ['Pending', 5, 'bg-amber-100 text-amber-800'],
-                      ['In Repair', 7, 'bg-blue-100 text-blue-800'],
-                      ['Ready', 3, 'bg-emerald-100 text-emerald-800'],
-                    ].map(([label, count, cls]) => (
-                      <div class="rounded-xl border border-slate-100 bg-slate-50 p-4">
-                        <p class={`inline-flex rounded-full px-2.5 py-1 text-xs font-bold ${cls as string}`}>{label as string}</p>
-                        <p class="mt-3 text-2xl font-extrabold">{count as string}</p>
-                        <p class="text-xs text-slate-500">bookings</p>
-                      </div>
-                    ))}
+                  <div class="mt-5 grid grid-cols-2 gap-3">
+                    <div class="rounded-xl border border-slate-100 bg-slate-50 p-4">
+                      <p class="inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">Pending</p>
+                      <p class="mt-3 text-2xl font-extrabold">{pendingCount}</p>
+                      <p class="text-xs text-slate-500">repairs</p>
+                    </div>
+                    <div class="rounded-xl border border-slate-100 bg-slate-50 p-4">
+                      <p class="inline-flex rounded-full bg-blue-100 px-2.5 py-1 text-xs font-bold text-blue-800">Today</p>
+                      <p class="mt-3 text-2xl font-extrabold">{todayBookings.length}</p>
+                      <p class="text-xs text-slate-500">bookings</p>
+                    </div>
                   </div>
                   <div class="mt-5 space-y-2.5">
-                    {[
-                      ['RB-2026-0042', 'Samsung S23 · Screen', 'repairing'],
-                      ['RB-2026-0041', 'iPhone 14 · Battery', 'confirmed'],
-                      ['RB-2026-0040', 'Redmi Note 12 · Charging', 'ready'],
-                    ].map(([id, desc, status]) => (
-                      <div class="flex items-center justify-between rounded-xl border border-slate-100 px-4 py-3">
-                        <div>
-                          <p class="text-sm font-bold">{id}</p>
-                          <p class="text-xs text-slate-500">{desc}</p>
-                        </div>
-                        <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{status}</span>
-                      </div>
-                    ))}
+                    {todayBookings.length === 0 ? (
+                      <p class="rounded-xl border border-slate-100 px-4 py-6 text-center text-sm text-slate-400">
+                        No bookings today yet.
+                      </p>
+                    ) : (
+                      todayBookings.map((b) => (
+                        <a href={`/admin/repairs/${b.id}`} class="flex items-center justify-between rounded-xl border border-slate-100 px-4 py-3 hover:bg-slate-50">
+                          <div>
+                            <p class="text-sm font-bold">{b.bookingNumber}</p>
+                            <p class="text-xs text-slate-500">{b.slotTime} · {b.deviceBrand} {b.deviceModel} · {b.guestName ?? '—'}</p>
+                          </div>
+                          <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{b.status}</span>
+                        </a>
+                      ))
+                    )}
                   </div>
                 </section>
 

@@ -19,14 +19,26 @@ INSERT OR IGNORE INTO users (name, email, phone, password_hash, role, created_at
    'pbkdf2$100000$3fza6K621hzZgOdK45phaw==$QXk8pjsG9M3Xzlv+9cc6XSraIJr0SymlnNxw0uuUuJo=',
    'admin', datetime('now'));
 
-/* ---------------- repair services ---------------- */
-INSERT OR IGNORE INTO services (id, name, slug, description, base_price, estimated_minutes, is_active) VALUES
-  (1, 'Screen Replacement',     'screen-replacement',     'Cracked or dead display? We fit genuine replacement screens with a 90-day warranty.', 249900, 45, 1),
-  (2, 'Battery Replacement',    'battery-replacement',    'Restore all-day battery life with a quality replacement battery.', 149900, 30, 1),
-  (3, 'Charging Port Repair',   'charging-port',          'Loose or dead charging port cleaned, repaired or replaced.', 99900, 40, 1),
-  (4, 'Water Damage Recovery',  'water-damage',           'Ultrasonic cleaning, corrosion treatment and component-level recovery.', 199900, 120, 1),
-  (5, 'Software & OS Issues',   'software-issue',         'Boot loops, updates gone wrong, backups and re-installs.', 49900, 30, 1),
-  (6, 'Other / Not Sure',       'other-repair',           'Describe the problem and our technician will diagnose it for free.', 0, 20, 1);
+/* ---------------- repair services (Phase 2 prices) ---------------- */
+INSERT INTO services (id, name, slug, description, base_price, estimated_minutes, icon, is_active, sort_order) VALUES
+  ('svc-screen-replacement', 'Screen Replacement', 'screen-replacement', 'Cracked or dead display? We fit genuine replacement screens with a 90-day warranty.', 149900, 45, '📱', 1, 1),
+  ('svc-battery-replacement', 'Battery Replacement', 'battery-replacement', 'Restore all-day battery life with a quality replacement battery.', 89900, 30, '🔋', 1, 2),
+  ('svc-charging-port', 'Charging Port Repair', 'charging-port', 'Loose or dead charging port cleaned, repaired or replaced.', 69900, 40, '⚡', 1, 3),
+  ('svc-water-damage', 'Water Damage Repair', 'water-damage', 'Ultrasonic cleaning, corrosion treatment and component-level recovery.', 199900, 120, '💧', 1, 4),
+  ('svc-software-issue', 'Software Issue / Flashing', 'software-issue', 'Boot loops, updates gone wrong, backups, flashing and re-installs.', 49900, 30, '💻', 1, 5),
+  ('svc-diagnosis-only', 'Diagnosis Only', 'diagnosis-only', 'Full professional inspection and a written report — free if you proceed with the repair.', 19900, 20, '🔍', 1, 6)
+ON CONFLICT(slug) DO UPDATE SET
+  name = excluded.name, description = excluded.description, base_price = excluded.base_price,
+  estimated_minutes = excluded.estimated_minutes, icon = excluded.icon,
+  is_active = 1, sort_order = excluded.sort_order;
+
+/* Legacy service from Phase 1 seed — no longer offered */
+UPDATE services SET is_active = 0 WHERE slug NOT IN
+  ('screen-replacement','battery-replacement','charging-port','water-damage','software-issue','diagnosis-only');
+
+/* ---------------- repair slot configuration ---------------- */
+INSERT OR IGNORE INTO settings (key, value) VALUES
+  ('repair_slots', '{"open_days":[1,2,3,4,5,6],"start":"10:00","end":"20:00","slot_minutes":60,"max_per_slot":2,"advance_days":7}');
 
 /* ---------------- products (prices in paise) ---------------- */
 INSERT OR IGNORE INTO products (id, category_id, name, slug, description, price, sale_price, stock, brand, is_featured, is_active) VALUES

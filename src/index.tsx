@@ -21,10 +21,11 @@ import { sessionMiddleware } from './middleware/auth';
 import { csrfCookieMiddleware, csrfProtect } from './middleware/csrf';
 import { homeRoutes } from './routes/home';
 import { shopRoutes } from './routes/shop';
-import { repairRoutes } from './routes/repair';
+import { repairRoutes, repairApiRoutes } from './routes/repair';
 import { blogRoutes } from './routes/blog';
 import { accountRoutes } from './routes/account';
 import { adminRoutes } from './routes/admin';
+import { adminRepairsRoutes, adminRepairsApiRoutes } from './routes/admin-repairs';
 import { apiRoutes } from './routes/api';
 import { mediaRoutes } from './routes/media';
 
@@ -46,7 +47,10 @@ app.route('/repair', repairRoutes);
 app.route('/blog', blogRoutes);
 app.route('/account', accountRoutes);
 app.route('/admin', adminRoutes);
+app.route('/admin', adminRepairsRoutes);
 app.route('/api', apiRoutes);
+app.route('/api/repair', repairApiRoutes);
+app.route('/api/admin/repairs', adminRepairsApiRoutes);
 app.route('/media', mediaRoutes);
 
 /* ---------------- 404 / 500 ---------------- */

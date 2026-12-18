@@ -7,11 +7,15 @@ interface AppBindings {
   /** Cloudflare D1 (SQLite) database. */
   DB: D1Database;
   /** Cloudflare R2 bucket for media/images. */
-  R2: R2Bucket;
+  BUCKET: R2Bucket;
   /** Static assets from /public (served before the Worker runs). */
   ASSETS: Fetcher;
   /** Cloudflare KV namespace for rate limiting. */
   RATE_LIMIT: KVNamespace;
+  /** Resend API key (wrangler secret) — optional until configured. */
+  RESEND_API_KEY?: string;
+  /** Sender address for transactional email (wrangler secret). */
+  EMAIL_FROM?: string;
 }
 
 /** The logged-in user attached to a request by the session middleware. */

@@ -209,20 +209,24 @@ export const orderItems = sqliteTable(
 );
 
 /* ------------------------------------------------------------------ */
-/* Repair bookings                                                     */
+/* Repair bookings (Phase 2)                                           */
 /* ------------------------------------------------------------------ */
 
 export const services = sqliteTable(
   'services',
   {
-    id: integer('id').primaryKey({ autoIncrement: true }),
+    id: text('id').primaryKey(),
     name: text('name').notNull(),
     slug: text('slug').notNull(),
     description: text('description').notNull().default(''),
     /** Starting price in paise. */
     basePrice: integer('base_price').notNull().default(0),
     estimatedMinutes: integer('estimated_minutes').notNull().default(60),
+    /** Emoji or icon name shown in the booking wizard. */
+    icon: text('icon').notNull().default('\u{1F527}'),
     isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: text('created_at').notNull().default(now),
   },
   (t) => [uniqueIndex('services_slug_unique').on(t.slug)]
 );
@@ -230,17 +234,19 @@ export const services = sqliteTable(
 export const bookings = sqliteTable(
   'bookings',
   {
-    id: integer('id').primaryKey({ autoIncrement: true }),
-    userId: integer('user_id').references(() => users.id, { onDelete: 'set null' }),
-    /** Human-readable, e.g. RB-2026-0001 */
+    id: text('id').primaryKey(),
+    /** Human-readable, sequential per year: RB-2026-00001 */
     bookingNumber: text('booking_number').notNull(),
-    serviceId: integer('service_id').references(() => services.id, {
-      onDelete: 'set null',
-    }),
+    userId: integer('user_id').references(() => users.id, { onDelete: 'set null' }),
+    /** Guest booking fields (when no logged-in user). */
+    guestName: text('guest_name'),
+    guestPhone: text('guest_phone'),
+    guestEmail: text('guest_email'),
+    serviceId: text('service_id').references(() => services.id, { onDelete: 'set null' }),
     deviceBrand: text('device_brand').notNull(),
     deviceModel: text('device_model').notNull(),
     issueDescription: text('issue_description').notNull(),
-    /** ISO date (YYYY-MM-DD) and 24h time slot (HH:MM). */
+    /** YYYY-MM-DD and HH:MM (24h). */
     slotDate: text('slot_date').notNull(),
     slotTime: text('slot_time').notNull(),
     status: text('status', {
@@ -261,16 +267,13 @@ export const bookings = sqliteTable(
     estimatedPrice: integer('estimated_price'),
     finalPrice: integer('final_price'),
     adminNotes: text('admin_notes'),
-    /** Guest bookings (no account) store name/phone here. */
-    customerName: text('customer_name'),
-    customerPhone: text('customer_phone'),
-    customerEmail: text('customer_email'),
     createdAt: text('created_at').notNull().default(now),
+    updatedAt: text('updated_at').notNull().default(now),
   },
   (t) => [
     uniqueIndex('bookings_number_unique').on(t.bookingNumber),
-    // One booking per slot — prevents double-booking (as designed).
-    uniqueIndex('bookings_slot_unique').on(t.slotDate, t.slotTime),
+    index('bookings_slot_idx').on(t.slotDate, t.slotTime, t.status),
+    index('bookings_guest_phone_idx').on(t.guestPhone),
     index('bookings_user_idx').on(t.userId),
   ]
 );
@@ -278,13 +281,16 @@ export const bookings = sqliteTable(
 export const bookingStatusHistory = sqliteTable(
   'booking_status_history',
   {
-    id: integer('id').primaryKey({ autoIncrement: true }),
-    bookingId: integer('booking_id')
+    id: text('id').primaryKey(),
+    bookingId: text('booking_id')
       .notNull()
       .references(() => bookings.id, { onDelete: 'cascade' }),
     status: text('status').notNull(),
     note: text('note'),
-    changedAt: text('changed_at').notNull().default(now),
+    changedBy: text('changed_by', { enum: ['customer', 'admin', 'system'] })
+      .notNull()
+      .default('system'),
+    createdAt: text('created_at').notNull().default(now),
   },
   (t) => [index('booking_history_booking_idx').on(t.bookingId)]
 );

@@ -34,7 +34,7 @@
   // Cloudflare R2 — create with:  npx wrangler r2 bucket create mobile-shop-media
   "r2_buckets": [
     {
-      "binding": "R2",
+      "binding": "BUCKET",
       "bucket_name": "mobile-shop-media"
     }
   ],
