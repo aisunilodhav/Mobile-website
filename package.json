@@ -1,0 +1,35 @@
+{
+  "name": "mobile-shop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Mobile shop platform — repair booking, e-commerce store & blog. Runs 100% on Cloudflare Workers with D1 + R2.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "npm run build:css && wrangler dev",
+    "dev:worker": "wrangler dev",
+    "watch:css": "tailwindcss -i ./src/styles.css -o ./public/styles.css --watch",
+    "build": "npm run typecheck && npm run build:css",
+    "build:css": "tailwindcss -i ./src/styles.css -o ./public/styles.css --minify",
+    "typecheck": "tsc --noEmit",
+    "deploy": "npm run build && wrangler deploy",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.4",
+    "hono": "^5.0.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261216.1",
+    "@tailwindcss/cli": "^4.3.5",
+    "drizzle-kit": "^0.31.11",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.175.0"
+  }
+}

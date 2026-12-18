@@ -1,0 +1,34 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Mobile Shop — Cloudflare Workers project.
+  // Deployed from GitHub via Cloudflare Workers Builds (build: `npm run build`,
+  // deploy: `npx wrangler deploy`). See README.md for setup steps.
+  "name": "mobile-shop",
+  "main": "src/index.tsx",
+  "compatibility_date": "2026-12-01",
+
+  // Static assets (images, built CSS) served from /public before the Worker runs.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+
+  // Cloudflare D1 (SQLite) — create with:  npx wrangler d1 create mobile-shop-db
+  // then replace database_id below with the id it prints.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mobile-shop-db",
+      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Cloudflare R2 — create with:  npx wrangler r2 bucket create mobile-shop-media
+  "r2_buckets": [
+    {
+      "binding": "R2",
+      "bucket_name": "mobile-shop-media"
+    }
+  ]
+}
