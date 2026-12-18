@@ -44,7 +44,7 @@ apiRoutes.get('/health', async (c) => {
   }
 
   try {
-    await c.env.R2.head('health-check');
+    await c.env.BUCKET.head('health-check');
     checks.r2 = 'ok';
   } catch (err) {
     // R2.head() only fails for missing keys when the bucket itself is reachable.

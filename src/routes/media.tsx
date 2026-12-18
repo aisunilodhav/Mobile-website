@@ -12,7 +12,7 @@ mediaRoutes.get('/*', async (c) => {
   const key = c.req.path.replace(/^\/media\//, '');
   if (!key) return c.notFound();
 
-  const object = await c.env.R2.get(key);
+  const object = await c.env.BUCKET.get(key);
   if (!object) return c.notFound();
 
   const headers = new Headers();

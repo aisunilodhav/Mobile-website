@@ -75,12 +75,15 @@ export const Layout: FC<{
   description?: string;
   active?: string;
   user?: SessionUser | null;
+  /** Adds <meta name="robots" content="noindex, nofollow"> (admin/track pages). */
+  noindex?: boolean;
   children?: unknown;
 }> = (props) => (
   <html lang="en">
     <head>
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
+      {props.noindex ? <meta name="robots" content="noindex, nofollow" /> : null}
       <title>{props.title}</title>
       <meta name="description" content={props.description ?? shop.description} />
       <meta property="og:title" content={props.title} />

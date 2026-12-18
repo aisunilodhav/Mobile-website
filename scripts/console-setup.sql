@@ -140,23 +140,35 @@ CREATE TABLE IF NOT EXISTS `order_items` (
 
 CREATE INDEX IF NOT EXISTS `order_items_order_idx` ON `order_items` (`order_id`);
 
-CREATE TABLE IF NOT EXISTS `services` (
-  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+-- Repair tables: recreated per the Phase 2 spec (safe — the repair module
+-- is just launching; re-seed below restores the service catalog).
+DROP TABLE IF EXISTS `booking_status_history`;
+DROP TABLE IF EXISTS `bookings`;
+DROP TABLE IF EXISTS `services`;
+
+CREATE TABLE `services` (
+  `id` text PRIMARY KEY NOT NULL,
   `name` text NOT NULL,
   `slug` text NOT NULL,
   `description` text DEFAULT '' NOT NULL,
   `base_price` integer DEFAULT 0 NOT NULL,
   `estimated_minutes` integer DEFAULT 60 NOT NULL,
-  `is_active` integer DEFAULT 1 NOT NULL
+  `icon` text DEFAULT '?' NOT NULL,
+  `is_active` integer DEFAULT 1 NOT NULL,
+  `sort_order` integer DEFAULT 0 NOT NULL,
+  `created_at` text DEFAULT (datetime('now')) NOT NULL
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS `services_slug_unique` ON `services` (`slug`);
 
-CREATE TABLE IF NOT EXISTS `bookings` (
-  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
-  `user_id` integer,
+CREATE TABLE `bookings` (
+  `id` text PRIMARY KEY NOT NULL,
   `booking_number` text NOT NULL,
-  `service_id` integer,
+  `user_id` integer,
+  `guest_name` text,
+  `guest_phone` text,
+  `guest_email` text,
+  `service_id` text,
   `device_brand` text NOT NULL,
   `device_model` text NOT NULL,
   `issue_description` text NOT NULL,
@@ -166,24 +178,24 @@ CREATE TABLE IF NOT EXISTS `bookings` (
   `estimated_price` integer,
   `final_price` integer,
   `admin_notes` text,
-  `customer_name` text,
-  `customer_phone` text,
-  `customer_email` text,
   `created_at` text DEFAULT (datetime('now')) NOT NULL,
+  `updated_at` text DEFAULT (datetime('now')) NOT NULL,
   FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE set null,
   FOREIGN KEY (`service_id`) REFERENCES `services`(`id`) ON UPDATE no action ON DELETE set null
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS `bookings_number_unique` ON `bookings` (`booking_number`);
-CREATE UNIQUE INDEX IF NOT EXISTS `bookings_slot_unique` ON `bookings` (`slot_date`,`slot_time`);
+CREATE INDEX IF NOT EXISTS `bookings_slot_idx` ON `bookings` (`slot_date`,`slot_time`,`status`);
+CREATE INDEX IF NOT EXISTS `bookings_guest_phone_idx` ON `bookings` (`guest_phone`);
 CREATE INDEX IF NOT EXISTS `bookings_user_idx` ON `bookings` (`user_id`);
 
-CREATE TABLE IF NOT EXISTS `booking_status_history` (
-  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
-  `booking_id` integer NOT NULL,
+CREATE TABLE `booking_status_history` (
+  `id` text PRIMARY KEY NOT NULL,
+  `booking_id` text NOT NULL,
   `status` text NOT NULL,
   `note` text,
-  `changed_at` text DEFAULT (datetime('now')) NOT NULL,
+  `changed_by` text DEFAULT 'system' NOT NULL,
+  `created_at` text DEFAULT (datetime('now')) NOT NULL,
   FOREIGN KEY (`booking_id`) REFERENCES `bookings`(`id`) ON UPDATE no action ON DELETE cascade
 );
 
@@ -243,25 +255,23 @@ INSERT OR IGNORE INTO users (name, email, phone, password_hash, role, created_at
    'pbkdf2$100000$3fza6K621hzZgOdK45phaw==$QXk8pjsG9M3Xzlv+9cc6XSraIJr0SymlnNxw0uuUuJo=',
    'admin', datetime('now'));
 
-INSERT OR IGNORE INTO services (id, name, slug, description, base_price, estimated_minutes, is_active) VALUES
-  (1, 'Screen Replacement',     'screen-replacement',     'Cracked or dead display? We fit genuine replacement screens with a 90-day warranty.', 249900, 45, 1),
-  (2, 'Battery Replacement',    'battery-replacement',    'Restore all-day battery life with a quality replacement battery.', 149900, 30, 1),
-  (3, 'Charging Port Repair',   'charging-port',          'Loose or dead charging port cleaned, repaired or replaced.', 99900, 40, 1),
-  (4, 'Water Damage Recovery',  'water-damage',           'Ultrasonic cleaning, corrosion treatment and component-level recovery.', 199900, 120, 1),
-  (5, 'Software & OS Issues',   'software-issue',         'Boot loops, updates gone wrong, backups and re-installs.', 49900, 30, 1),
-  (6, 'Other / Not Sure',       'other-repair',           'Describe the problem and our technician will diagnose it for free.', 0, 20, 1);
+INSERT INTO services (id, name, slug, description, base_price, estimated_minutes, icon, is_active, sort_order) VALUES
+  ('svc-screen-replacement', 'Screen Replacement', 'screen-replacement', 'Cracked or dead display? We fit genuine replacement screens with a 90-day warranty.', 149900, 45, '📱', 1, 1),
+  ('svc-battery-replacement', 'Battery Replacement', 'battery-replacement', 'Restore all-day battery life with a quality replacement battery.', 89900, 30, '🔋', 1, 2),
+  ('svc-charging-port', 'Charging Port Repair', 'charging-port', 'Loose or dead charging port cleaned, repaired or replaced.', 69900, 40, '⚡', 1, 3),
+  ('svc-water-damage', 'Water Damage Repair', 'water-damage', 'Ultrasonic cleaning, corrosion treatment and component-level recovery.', 199900, 120, '💧', 1, 4),
+  ('svc-software-issue', 'Software Issue / Flashing', 'software-issue', 'Boot loops, updates gone wrong, backups, flashing and re-installs.', 49900, 30, '💻', 1, 5),
+  ('svc-diagnosis-only', 'Diagnosis Only', 'diagnosis-only', 'Full professional inspection and a written report - free if you proceed with the repair.', 19900, 20, '🔍', 1, 6)
+ON CONFLICT(slug) DO UPDATE SET
+  name = excluded.name, description = excluded.description, base_price = excluded.base_price,
+  estimated_minutes = excluded.estimated_minutes, icon = excluded.icon,
+  is_active = 1, sort_order = excluded.sort_order;
 
-INSERT OR IGNORE INTO products (id, category_id, name, slug, description, price, sale_price, stock, brand, is_featured, is_active) VALUES
-  (1,  1, 'Galaxy S24 Ultra 5G',      'samsung-galaxy-s24-ultra', 'Flagship 6.8-inch display, 200MP camera, S-Pen and all-day battery.', 12999900, 11499000, 8,  'Samsung', 1, 1),
-  (2,  1, 'iPhone 15',                'apple-iphone-15',          'Dynamic Island, 48MP main camera and USB-C in a durable design.', 7990000, 7199000, 12, 'Apple', 1, 1),
-  (3,  1, 'Redmi Note 13 Pro',        'redmi-note-13-pro',        '200MP camera, 120Hz AMOLED and 67W turbo charging — the value king.', 2499900, NULL, 20, 'Xiaomi', 1, 1),
-  (4,  1, 'OnePlus 12R',              'oneplus-12r',              'Snapdragon 8 Gen 2, 120Hz LTPO display and 100W SUPERVOOC.', 4599900, 4299900, 10, 'OnePlus', 0, 1),
-  (5,  1, 'Narzo 70 Pro 5G',          'realme-narzo-70-pro',      'Smooth 120Hz AMOLED and 5000mAh battery at a friendly price.', 1999900, NULL, 15, 'realme', 0, 1),
-  (6,  1, 'Vivo V30 Pro',             'vivo-v30-pro',             'ZEISS portrait cameras in an ultra-slim body.', 4699900, NULL, 7, 'Vivo', 0, 1),
-  (7,  1, 'Galaxy M35 5G',            'samsung-galaxy-m35',       '6000mAh battery and Super AMOLED display for marathon use.', 1799900, 1599900, 18, 'Samsung', 0, 1),
-  (8,  2, 'JioBharat V3',             'jiobharat-v3',             '4G feature phone with JioPay UPI, camera and long battery life.', 129900, NULL, 30, 'Jio', 0, 1),
-  (9,  3, 'boAt Rockerz 550 Headphones', 'boat-rockerz-550',     'Over-ear wireless headphones with 20-hour playback and plush cushions.', 199900, 149900, 25, 'boAt', 0, 1),
-  (10, 3, 'Ambrane 20000mAh Power Bank', 'ambrane-20000-power-bank', '20000mAh power bank with 20W fast charging and dual output.', 249900, 199900, 22, 'Ambrane', 0, 1);
+UPDATE services SET is_active = 0 WHERE slug NOT IN
+  ('screen-replacement','battery-replacement','charging-port','water-damage','software-issue','diagnosis-only');
+
+INSERT OR IGNORE INTO settings (key, value) VALUES
+  ('repair_slots', '{"open_days":[1,2,3,4,5,6],"start":"10:00","end":"20:00","slot_minutes":60,"max_per_slot":2,"advance_days":7}');
 
 INSERT OR IGNORE INTO posts (id, title, slug, excerpt, content, category_id, author_id, meta_title, meta_description, status, published_at, created_at) VALUES
   (1,

@@ -19,6 +19,8 @@ import {
 } from '../lib/session';
 import { registerSchema, loginSchema, fieldErrors } from '../lib/validation';
 import { rateLimit } from '../middleware/rateLimit';
+import { requireAuth } from '../middleware/auth';
+import { STATUS_LABELS, type BookingStatus } from '../lib/booking';
 
 export const accountRoutes = new Hono<AppEnv>();
 
@@ -306,6 +308,10 @@ accountRoutes.get('/', (c) => {
   return renderAuth(c);
 });
 
+// Friendly aliases (spec smoke-test routes).
+accountRoutes.get('/login', (c) => c.redirect('/account'));
+accountRoutes.get('/register', (c) => c.redirect('/account'));
+
 /* ------------------------------------------------------------------ */
 /* POST /account/register                                              */
 /* ------------------------------------------------------------------ */
@@ -412,4 +418,158 @@ accountRoutes.post('/login', async (c) => {
 accountRoutes.post('/logout', async (c) => {
   await destroySession(c);
   return c.redirect('/');
+});
+
+/* ------------------------------------------------------------------ */
+/* My Repairs — /account/bookings (Phase 2)                            */
+/* ------------------------------------------------------------------ */
+
+accountRoutes.use('/bookings', requireAuth);
+accountRoutes.use('/bookings/*', requireAuth);
+
+accountRoutes.get('/bookings', async (c) => {
+  const user = c.get('user') as SessionUser;
+  const db = getDb(c.env.DB);
+  const rows = await db
+    .select({ b: schema.bookings, serviceName: schema.services.name })
+    .from(schema.bookings)
+    .leftJoin(schema.services, eq(schema.bookings.serviceId, schema.services.id))
+    .where(eq(schema.bookings.userId, user.id))
+    .orderBy(schema.bookings.slotDate, schema.bookings.slotTime);
+
+  return c.html(
+    page(
+      <Layout title={`My Repairs — ${shop.name}`} active="/account" user={user}>
+        <section class="mx-auto max-w-3xl px-4 py-12">
+          <a href="/account" class="text-sm font-semibold text-slate-400 hover:text-slate-600">← My Account</a>
+          <h1 class="mt-1 text-3xl font-extrabold tracking-tight">My Repairs</h1>
+          <p class="mt-2 text-slate-500">Every repair you've booked with us.</p>
+
+          {rows.length === 0 ? (
+            <div class="mt-8 rounded-3xl border border-dashed border-slate-300 bg-slate-50 p-12 text-center">
+              <p class="text-4xl">🔧</p>
+              <p class="mt-3 font-bold text-slate-700">No repairs booked yet</p>
+              <p class="mt-1 text-sm text-slate-500">Booking a repair takes less than two minutes.</p>
+              <a href="/repair" class="mt-5 inline-flex rounded-xl bg-brand-600 px-6 py-3 text-sm font-bold text-white hover:bg-brand-700">
+                Book a Repair
+              </a>
+            </div>
+          ) : (
+            <ul class="mt-8 space-y-3">
+              {rows.map(({ b, serviceName }) => (
+                <li>
+                  <a
+                    href={`/account/bookings/${b.id}`}
+                    class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-brand-300 hover:shadow-sm"
+                  >
+                    <div>
+                      <p class="text-sm font-extrabold text-brand-600">{b.bookingNumber}</p>
+                      <p class="mt-0.5 font-semibold text-slate-800">
+                        {b.deviceBrand} {b.deviceModel}
+                      </p>
+                      <p class="text-xs text-slate-500">
+                        {serviceName ?? 'Repair service'} · {b.slotDate} at {b.slotTime}
+                      </p>
+                    </div>
+                    <span
+                      class={`rounded-full px-3 py-1 text-xs font-bold ${
+                        b.status === 'cancelled'
+                          ? 'bg-red-100 text-red-700'
+                          : b.status === 'delivered'
+                            ? 'bg-emerald-100 text-emerald-700'
+                            : 'bg-brand-50 text-brand-700'
+                      }`}
+                    >
+                      {STATUS_LABELS[b.status as BookingStatus] ?? b.status}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </Layout>
+    )
+  );
+});
+
+accountRoutes.get('/bookings/:id', async (c) => {
+  const user = c.get('user') as SessionUser;
+  const db = getDb(c.env.DB);
+  const rows = await db
+    .select({ b: schema.bookings, serviceName: schema.services.name })
+    .from(schema.bookings)
+    .leftJoin(schema.services, eq(schema.bookings.serviceId, schema.services.id))
+    .where(eq(schema.bookings.id, c.req.param('id')))
+    .limit(1);
+  const row = rows[0];
+  // ownership check — someone else's booking is "not found"
+  if (!row || row.b.userId !== user.id) {
+    return c.html(
+      page(
+        <Layout title={`Not found — ${shop.name}`} user={user}>
+          <p class="p-16 text-center text-slate-500">Booking not found.</p>
+        </Layout>
+      ),
+      404
+    );
+  }
+  const b = row.b;
+  const history = await db
+    .select()
+    .from(schema.bookingStatusHistory)
+    .where(eq(schema.bookingStatusHistory.bookingId, b.id))
+    .orderBy(schema.bookingStatusHistory.createdAt);
+
+  return c.html(
+    page(
+      <Layout title={`${b.bookingNumber} — My Repairs`} active="/account" user={user}>
+        <section class="mx-auto max-w-3xl px-4 py-12">
+          <a href="/account/bookings" class="text-sm font-semibold text-slate-400 hover:text-slate-600">← My Repairs</a>
+          <div class="mt-1 flex flex-wrap items-center gap-3">
+            <h1 class="text-3xl font-extrabold tracking-tight">{b.bookingNumber}</h1>
+            <span
+              class={`rounded-full px-3 py-1 text-xs font-bold ${
+                b.status === 'cancelled'
+                  ? 'bg-red-100 text-red-700'
+                  : b.status === 'delivered'
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : 'bg-brand-50 text-brand-700'
+              }`}
+            >
+              {STATUS_LABELS[b.status as BookingStatus] ?? b.status}
+            </span>
+          </div>
+
+          <div class="mt-6 rounded-3xl border border-slate-200 bg-white p-6">
+            <dl class="grid grid-cols-1 gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
+              <div><dt class="text-xs font-semibold uppercase text-slate-400">Service</dt><dd class="mt-0.5 font-semibold">{row.serviceName ?? '—'}</dd></div>
+              <div><dt class="text-xs font-semibold uppercase text-slate-400">Device</dt><dd class="mt-0.5 font-semibold">{b.deviceBrand} {b.deviceModel}</dd></div>
+              <div><dt class="text-xs font-semibold uppercase text-slate-400">Drop-off slot</dt><dd class="mt-0.5 font-semibold">{b.slotDate} at {b.slotTime}</dd></div>
+              <div><dt class="text-xs font-semibold uppercase text-slate-400">Estimated price</dt><dd class="mt-0.5 font-semibold">{b.estimatedPrice != null ? `₹${Math.round(b.estimatedPrice / 100)}` : '—'}</dd></div>
+              {b.finalPrice != null ? (
+                <div><dt class="text-xs font-semibold uppercase text-slate-400">Final price</dt><dd class="mt-0.5 font-semibold">₹{Math.round(b.finalPrice / 100)}</dd></div>
+              ) : null}
+              <div class="sm:col-span-2"><dt class="text-xs font-semibold uppercase text-slate-400">Issue</dt><dd class="mt-0.5 font-semibold">{b.issueDescription}</dd></div>
+            </dl>
+          </div>
+
+          <h2 class="mb-3 mt-8 text-lg font-extrabold">Status timeline</h2>
+          <ol class="relative ml-3 border-l-2 border-brand-100">
+            {history.map((h) => (
+              <li class="relative mb-6 ml-6">
+                <span class="absolute -left-[31px] top-1 h-4 w-4 rounded-full border-2 border-white bg-brand-500"></span>
+                <div class="text-sm font-bold text-slate-900">
+                  {STATUS_LABELS[h.status as BookingStatus] ?? h.status}
+                  <span class="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-normal text-slate-500">{h.changedBy}</span>
+                </div>
+                {h.note ? <p class="mt-0.5 text-xs text-slate-500">{h.note}</p> : null}
+                <p class="mt-0.5 text-[11px] text-slate-400">{h.createdAt}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </Layout>
+    )
+  );
 });
