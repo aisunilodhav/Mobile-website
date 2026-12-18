@@ -11,7 +11,7 @@ const brands = ['Samsung', 'Apple', 'Xiaomi / Redmi', 'OnePlus', 'realme', 'Vivo
 repairRoutes.get('/', (c) =>
   c.html(
     page(
-      <Layout title={`Book a Repair — ${shop.name}`} description="Book mobile phone repairs online — screen, battery, charging port and more. Free diagnostics, genuine parts and same-day service." active="/repair">
+      <Layout title={`Book a Repair — ${shop.name}`} description="Book mobile phone repairs online — screen, battery, charging port and more. Free diagnostics, genuine parts and same-day service." active="/repair" user={c.get('user')}>
         {/* head */}
         <section class="bg-ink-950 text-white">
           <div class="mx-auto max-w-7xl px-4 py-16">

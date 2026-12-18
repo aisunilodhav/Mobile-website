@@ -16,7 +16,7 @@ const categories = [
 homeRoutes.get('/', (c) =>
   c.html(
     page(
-      <Layout title={`${shop.name} — Smartphones, Accessories & Repairs in Patan`} active="/">
+      <Layout title={`${shop.name} — Smartphones, Accessories & Repairs in Patan`} active="/" user={c.get('user')}>
         {/* ============ HERO ============ */}
         <section class="relative overflow-hidden bg-ink-950 text-white">
           <img

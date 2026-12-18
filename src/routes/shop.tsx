@@ -11,7 +11,7 @@ const filters = ['All', 'Smartphones', 'Feature Phones', 'Cases & Covers', 'Char
 shopRoutes.get('/', (c) =>
   c.html(
     page(
-      <Layout title={`Shop — ${shop.name}`} description="Buy smartphones and mobile accessories at the best prices. Genuine products, free delivery and easy returns." active="/shop">
+      <Layout title={`Shop — ${shop.name}`} description="Buy smartphones and mobile accessories at the best prices. Genuine products, free delivery and easy returns." active="/shop" user={c.get('user')}>
         {/* page head */}
         <section class="border-b border-slate-200 bg-slate-50">
           <div class="mx-auto max-w-7xl px-4 py-12">

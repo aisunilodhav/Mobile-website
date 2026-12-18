@@ -37,5 +37,15 @@
       "binding": "R2",
       "bucket_name": "mobile-shop-media"
     }
+  ],
+
+  // Cloudflare KV for rate limiting — create with:
+  //   npx wrangler kv namespace create RATE_LIMIT
+  // then replace the id below with the id it prints.
+  "kv_namespaces": [
+    {
+      "binding": "RATE_LIMIT",
+      "id": "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+    }
   ]
 }

@@ -1,5 +1,6 @@
 /**
- * Global types for Cloudflare Worker bindings (declared in wrangler.jsonc).
+ * Global types for Cloudflare Worker bindings (declared in wrangler.jsonc)
+ * and per-request context variables.
  */
 
 interface AppBindings {
@@ -9,6 +10,24 @@ interface AppBindings {
   R2: R2Bucket;
   /** Static assets from /public (served before the Worker runs). */
   ASSETS: Fetcher;
+  /** Cloudflare KV namespace for rate limiting. */
+  RATE_LIMIT: KVNamespace;
 }
 
-type AppEnv = { Bindings: AppBindings };
+/** The logged-in user attached to a request by the session middleware. */
+interface SessionUser {
+  id: number;
+  name: string;
+  email: string;
+  phone: string | null;
+  role: 'customer' | 'admin';
+  createdAt: string;
+}
+
+type AppEnv = {
+  Bindings: AppBindings;
+  Variables: {
+    user: SessionUser | null;
+    csrfToken: string;
+  };
+};
