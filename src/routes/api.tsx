@@ -26,6 +26,23 @@ apiRoutes.get('/health', async (c) => {
       'error — run `wrangler d1 create mobile-shop-db`, paste the database_id into wrangler.jsonc, then `npm run db:migrate:remote`';
   }
 
+  // Which D1 tables exist? (useful after running migrations/seed)
+  const EXPECTED_TABLES = [
+    'addresses', 'booking_status_history', 'bookings', 'cart_items', 'carts',
+    'categories', 'coupons', 'order_items', 'orders', 'posts',
+    'product_images', 'products', 'services', 'sessions', 'settings', 'users',
+  ];
+  let tables: { found: string[]; missing: string[] } = { found: [], missing: EXPECTED_TABLES };
+  try {
+    const res = await c.env.DB.prepare(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name != 'd1_migrations' ORDER BY name"
+    ).all();
+    const found = (res.results ?? []).map((r) => String((r as { name: string }).name));
+    tables = { found, missing: EXPECTED_TABLES.filter((t) => !found.includes(t)) };
+  } catch {
+    // d1 check above already reports the error
+  }
+
   try {
     await c.env.R2.head('health-check');
     checks.r2 = 'ok';
@@ -38,6 +55,7 @@ apiRoutes.get('/health', async (c) => {
     status: Object.values(checks).every((v) => v.startsWith('ok')) ? 'ok' : 'degraded',
     shop: shop.name,
     checks,
+    tables,
     timestamp: new Date().toISOString(),
   });
 });
