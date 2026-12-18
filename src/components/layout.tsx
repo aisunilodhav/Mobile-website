@@ -74,6 +74,7 @@ export const Layout: FC<{
   title: string;
   description?: string;
   active?: string;
+  user?: SessionUser | null;
   children?: unknown;
 }> = (props) => (
   <html lang="en">
@@ -88,6 +89,8 @@ export const Layout: FC<{
       <meta name="theme-color" content="#0b1020" />
       <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
       <link rel="stylesheet" href="/styles.css" />
+      <script src="/vendor/htmx.min.js" defer></script>
+      <script src="/vendor/alpine.min.js" defer></script>
     </head>
     <body class="min-h-screen bg-white text-slate-900">
       {/* announcement bar */}
@@ -140,6 +143,27 @@ export const Layout: FC<{
             <a href="/shop" class="hidden rounded-lg p-2 text-slate-600 hover:bg-slate-50 sm:inline-flex" aria-label="Cart">
               <icons.cart class="h-5 w-5" />
             </a>
+            {props.user ? (
+              <a
+                href="/account"
+                class="flex items-center gap-2 rounded-xl border border-slate-200 px-2.5 py-1.5 transition-colors hover:border-brand-300"
+                aria-label="My account"
+              >
+                <span class="flex h-7 w-7 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
+                  {props.user.name.charAt(0).toUpperCase()}
+                </span>
+                <span class="hidden text-sm font-semibold text-slate-700 sm:block">
+                  {props.user.name.split(' ')[0]}
+                </span>
+              </a>
+            ) : (
+              <a
+                href="/account"
+                class="rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50"
+              >
+                Sign in
+              </a>
+            )}
             <a
               href="/repair"
               class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-700"

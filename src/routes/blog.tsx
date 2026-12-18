@@ -11,7 +11,7 @@ const featured = demoPosts[0]!;
 blogRoutes.get('/', (c) =>
   c.html(
     page(
-      <Layout title={`Blog — ${shop.name}`} description="Mobile phone tips, repair guides and buying advice from our expert technicians." active="/blog">
+      <Layout title={`Blog — ${shop.name}`} description="Mobile phone tips, repair guides and buying advice from our expert technicians." active="/blog" user={c.get('user')}>
         {/* head */}
         <section class="border-b border-slate-200 bg-slate-50">
           <div class="mx-auto max-w-7xl px-4 py-12">
@@ -104,7 +104,7 @@ blogRoutes.get('/:slug', (c) => {
 
   return c.html(
     page(
-      <Layout title={`${post.title} — ${shop.name} Blog`} description={post.excerpt} active="/blog">
+      <Layout title={`${post.title} — ${shop.name} Blog`} description={post.excerpt} active="/blog" user={c.get('user')}>
         <article class="mx-auto max-w-3xl px-4 py-14">
           <nav class="text-sm text-slate-500" aria-label="Breadcrumb">
             <a href="/" class="hover:text-brand-600">Home</a>

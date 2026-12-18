@@ -6,9 +6,9 @@
  *   /shop        e-commerce
  *   /repair      repair booking
  *   /blog        SEO blog
- *   /account     customer profile
- *   /admin       admin panel (role gate lands with auth)
- *   /api/*       JSON API (health, then HTMX endpoints)
+ *   /account     customer profile (auth)
+ *   /admin       admin panel (role=admin required)
+ *   /api/*       JSON API (health, HTMX endpoints)
  *   /media/*     R2 image/file serving
  */
 import { Hono } from 'hono';
@@ -17,6 +17,8 @@ import { logger } from 'hono/logger';
 import { shop } from './config';
 import { Layout } from './components/layout';
 import { page } from './lib/render';
+import { sessionMiddleware } from './middleware/auth';
+import { csrfCookieMiddleware, csrfProtect } from './middleware/csrf';
 import { homeRoutes } from './routes/home';
 import { shopRoutes } from './routes/shop';
 import { repairRoutes } from './routes/repair';
@@ -32,6 +34,9 @@ const app = new Hono<AppEnv>();
 
 app.use('*', logger());
 app.use('*', secureHeaders());
+app.use('*', sessionMiddleware);
+app.use('*', csrfCookieMiddleware);
+app.use('*', csrfProtect);
 
 /* ---------------- routes ---------------- */
 
@@ -49,7 +54,7 @@ app.route('/media', mediaRoutes);
 app.notFound((c) =>
   c.html(
     page(
-      <Layout title={`Page not found — ${shop.name}`}>
+      <Layout title={`Page not found — ${shop.name}`} user={c.get('user')}>
         <section class="mx-auto max-w-3xl px-4 py-24 text-center">
           <p class="text-7xl font-extrabold text-brand-600">404</p>
           <h1 class="mt-4 text-3xl font-extrabold tracking-tight">Page not found</h1>
@@ -75,7 +80,7 @@ app.onError((err, c) => {
   console.error(err);
   return c.html(
     page(
-      <Layout title={`Something went wrong — ${shop.name}`}>
+      <Layout title={`Something went wrong — ${shop.name}`} user={c.get('user')}>
         <section class="mx-auto max-w-3xl px-4 py-24 text-center">
           <p class="text-7xl font-extrabold text-red-500">500</p>
           <h1 class="mt-4 text-3xl font-extrabold tracking-tight">Something went wrong</h1>

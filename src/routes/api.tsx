@@ -1,5 +1,9 @@
 import { Hono } from 'hono';
+import { eq } from 'drizzle-orm';
 import { shop } from '../config';
+import { getDb, schema } from '../lib/db';
+import { emailQuerySchema } from '../lib/validation';
+import { rateLimit } from '../middleware/rateLimit';
 
 export const apiRoutes = new Hono<AppEnv>();
 
@@ -37,6 +41,37 @@ apiRoutes.get('/health', async (c) => {
     timestamp: new Date().toISOString(),
   });
 });
+
+/**
+ * GET /api/check-email?email=… — used by the register form (HTMX).
+ * Returns a small HTML fragment: available / taken / unknown.
+ */
+apiRoutes.get(
+  '/check-email',
+  rateLimit({ name: 'check-email', limit: 30, windowSeconds: 60 }),
+  async (c) => {
+    const parsed = emailQuerySchema.safeParse({ email: c.req.query('email') });
+    if (!parsed.success) {
+      return c.html(<span class="text-xs text-slate-400">Enter a valid email address</span>);
+    }
+
+    try {
+      const db = getDb(c.env.DB);
+      const rows = await db
+        .select({ id: schema.users.id })
+        .from(schema.users)
+        .where(eq(schema.users.email, parsed.data.email))
+        .limit(1);
+
+      return rows.length > 0
+        ? c.html(<span class="text-xs font-semibold text-red-400">✕ This email is already registered</span>)
+        : c.html(<span class="text-xs font-semibold text-emerald-400">✓ Email is available</span>);
+    } catch (err) {
+      console.error('check-email failed:', err);
+      return c.html(<span class="text-xs text-slate-400">Could not check availability right now</span>);
+    }
+  }
+);
 
 /** Placeholder for the versioned JSON API used by the storefront's HTMX layer. */
 apiRoutes.get('/', (c) =>

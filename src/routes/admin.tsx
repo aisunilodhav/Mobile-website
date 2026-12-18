@@ -2,8 +2,12 @@ import { Hono } from 'hono';
 import { shop, price } from '../config';
 import { icons } from '../components/layout';
 import { page } from '../lib/render';
+import { requireAdmin } from '../middleware/auth';
 
 export const adminRoutes = new Hono<AppEnv>();
+
+// Admin area requires a logged-in user with role = admin.
+adminRoutes.use('*', requireAdmin);
 
 const sidebar = [
   { label: 'Dashboard', href: '/admin', icon: icons.star },
@@ -15,8 +19,10 @@ const sidebar = [
   { label: 'Settings', href: '/admin#settings', icon: icons.shield },
 ];
 
-adminRoutes.get('/', (c) =>
-  c.html(
+adminRoutes.get('/', (c) => {
+  const user = c.get('user') as SessionUser;
+  const csrfToken = c.get('csrfToken');
+  return c.html(
     page(
       <div>
         {/* Admin uses its own chrome — no storefront header. */}
@@ -45,8 +51,14 @@ adminRoutes.get('/', (c) =>
                 </a>
               ))}
             </nav>
-            <div class="border-t border-white/10 px-6 py-4">
-              <a href="/" class="text-sm font-semibold text-slate-300 hover:text-white">← Back to store</a>
+            <div class="space-y-3 border-t border-white/10 px-6 py-4">
+              <a href="/" class="block text-sm font-semibold text-slate-300 hover:text-white">← Back to store</a>
+              <form method="post" action="/account/logout">
+                <input type="hidden" name="_csrf" value={csrfToken} />
+                <button type="submit" class="text-sm font-semibold text-slate-400 hover:text-white">
+                  Sign out ({user.name.split(' ')[0]})
+                </button>
+              </form>
             </div>
           </aside>
 
@@ -55,14 +67,14 @@ adminRoutes.get('/', (c) =>
             <header class="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
               <div>
                 <h1 class="text-xl font-extrabold tracking-tight">Dashboard</h1>
-                <p class="text-sm text-slate-500">Welcome back, Admin 👋</p>
+                <p class="text-sm text-slate-500">Welcome back, {user.name} 👋</p>
               </div>
               <div class="flex items-center gap-3">
                 <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">
                   Preview — demo data
                 </span>
                 <span class="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">
-                  A
+                  {user.name.charAt(0).toUpperCase()}
                 </span>
               </div>
             </header>
@@ -173,8 +185,8 @@ adminRoutes.get('/', (c) =>
                 <p class="mt-1.5 max-w-3xl text-sm leading-relaxed text-brand-800">
                   This is a design preview. The full admin (product CRUD, order management,
                   repair Kanban with drag-and-drop, blog editor, coupons and settings) plugs
-                  into the D1 schema that is already migrated. Auth will lock this area to
-                  <span class="font-mono font-bold"> role = admin</span>.
+                  into the D1 schema that is already migrated. This area is locked to accounts
+                  with <span class="font-mono font-bold">role = admin</span>.
                 </p>
               </div>
             </main>
@@ -182,5 +194,5 @@ adminRoutes.get('/', (c) =>
         </div>
       </div>
     )
-  )
-);
+  );
+});
