@@ -369,6 +369,9 @@ URL, so they work on any deployment domain automatically.
 1. Dashboard → D1 → `mobile-shop-db` → Console.
 2. Paste the *entire* contents of `scripts/console-setup.sql` → Execute
    (safe to run twice). Done — schema + seed in one paste.
+   If you already ran an older version and only need the Phase 2 repair
+   tables, use `scripts/phase2-upgrade.sql` instead (short, mobile-safe
+   blocks; drops + recreates the 3 repair tables and reseeds them).
 
 **Path 2 — GitHub "Database Tools" workflow:**
 1. Repo → Settings → Secrets → Actions → add `CLOUDFLARE_API_TOKEN` and
