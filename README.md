@@ -75,6 +75,19 @@ npm run db:seed:remote
 
 > ⚠️ Change this password after your first login (profile settings land in a later phase).
 
+### 📱 No computer? Run everything from your phone
+
+Repo mein **Database Tools** workflow hai — mobile ke liye bana hai:
+
+1. **One-time:** GitHub repo → **Settings → Secrets and variables → Actions** → do secrets add karo:
+   - `CLOUDFLARE_API_TOKEN` — [dash.cloudflare.com](https://dash.cloudflare.com) → *My Profile → API Tokens → Create Token* → **Edit Cloudflare Workers** template (+ D1 Edit, Workers KV Storage Edit permissions)
+   - `CLOUDFLARE_ACCOUNT_ID` — dashboard ke Workers & Pages page par sidebar mein milega
+2. **Har baar:** GitHub app → repo → **Actions → Database Tools → Run workflow** ✅
+
+Workflow khud: KV namespace bana/configure karega, `wrangler.jsonc` mein real ids daalega, migrations chalayega aur seed kar dega — sab kuch ek tap mein.
+
+> Alternative: Cloudflare dashboard → **D1 → mobile-shop-db → Console** → `scripts/seed.sql` ka content paste karke run kar do (seed ke liye, bina kisi setup ke).
+
 ## 3. Deploy from GitHub (Cloudflare Workers Builds)
 
 This repo is ready for Cloudflare's GitHub integration — every push builds and deploys:
