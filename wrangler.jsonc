@@ -3,9 +3,16 @@
   // Mobile Shop — Cloudflare Workers project.
   // Deployed from GitHub via Cloudflare Workers Builds (build: `npm run build`,
   // deploy: `npx wrangler deploy`). See README.md for setup steps.
-  "name": "mobile-shop",
+  //
+  // NOTE: the Worker name must match the Worker created in the Cloudflare
+  // dashboard (the Git integration deploys to "mobile-website").
+  "name": "mobile-website",
   "main": "src/index.tsx",
   "compatibility_date": "2026-12-01",
+
+  // Explicitly enable Preview URLs for deployments (silences the wrangler warning;
+  // set to false if you don't want per-deployment preview links).
+  "preview_urls": true,
 
   // Static assets (images, built CSS) served from /public before the Worker runs.
   "assets": {
